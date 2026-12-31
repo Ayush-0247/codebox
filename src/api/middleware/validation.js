@@ -44,18 +44,28 @@ const submissionSchema = Joi.object({
     try {
       const url = new URL(value);
       // Block internal/private networks (SSRF protection)
-      const hostname = url.hostname;
+      // URL normalises decimal/hex/octal IPv4 forms (http://2130706433/ ->
+      // 127.0.0.1) and keeps IPv6 in brackets, so check the normalised name.
+      // Literal-address checks only: a public DNS name that resolves to a
+      // private address is not caught here; that needs egress filtering.
+      // Strip IPv6 brackets and the trailing root dot ("localhost." === "localhost").
+      const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
+      const isV6 = hostname.includes(':');
       if (
+        (isV6 && /^(?:::|::1|::ffff:.*|fe[89ab][0-9a-f]?:.*|f[cd][0-9a-f]{0,2}:.*)$/.test(hostname)) ||
         hostname === 'localhost' ||
-        hostname === '127.0.0.1' ||
-        hostname === '::1' ||
-        hostname === '0.0.0.0' ||
+        hostname.endsWith('.localhost') ||
+        hostname.startsWith('127.') ||
+        hostname.startsWith('0.') ||
         hostname.startsWith('10.') ||
         hostname.startsWith('172.') ||
         hostname.startsWith('192.168.') ||
-        hostname === '169.254.169.254' ||
+        hostname.startsWith('169.254.') ||
+        hostname.startsWith('100.64.') ||
+        !hostname.includes('.') ||
         hostname.endsWith('.internal') ||
-        hostname.endsWith('.local')
+        hostname.endsWith('.local') ||
+        hostname.endsWith('.lan')
       ) {
         return helpers.error('any.invalid');
       }

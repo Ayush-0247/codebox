@@ -6,12 +6,16 @@ services:
       context: .
       dockerfile: docker/executor/Dockerfile
     ports:
-      - "3000:3000"
+      # Loopback only: this dev stack has no TLS (AUDIT-011).
+      - "127.0.0.1:3000:3000"
     environment:
       - NODE_ENV=development
       - REDIS_URL=redis://redis:6379
-      - AUTH_TOKEN=dev-token
+      # No public default token: set AUTH_TOKEN in the shell or .env (AUDIT-011).
+      - AUTH_TOKEN=${AUTH_TOKEN:?set AUTH_TOKEN to a private value}
       - EXECUTOR_TYPE=docker
+      # The docker executor is a weaker sandbox than isolate: keep the static filter enforcing.
+      - CODE_ANALYZER_ENFORCE=true
     depends_on:
       - redis
     volumes:
@@ -28,6 +32,7 @@ services:
       - NODE_ENV=development
       - REDIS_URL=redis://redis:6379
       - EXECUTOR_TYPE=docker
+      - CODE_ANALYZER_ENFORCE=true
       - WORKER_CONCURRENCY=4
     depends_on:
       - redis
@@ -39,7 +44,8 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      # Redis holds queued source code and testcase stdin; never expose it beyond loopback (AUDIT-011).
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     command: redis-server --appendonly yes

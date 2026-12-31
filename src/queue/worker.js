@@ -32,10 +32,15 @@ async function sendCallback(callbackUrl, submission) {
   if (!callbackUrl) return;
 
   try {
+    // A slow or hanging receiver must not hold the worker, and a redirect
+    // must not bounce the request to an internal address that validation
+    // would have refused (AUDIT-009).
     const response = await fetch(callbackUrl, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(submission),
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
     });
 
     logger.info({

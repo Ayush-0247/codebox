@@ -105,37 +105,45 @@ const LANGUAGE_PATTERNS = {
 /**
  * Analyze source code for dangerous patterns.
  *
+ * ADVISORY BY DEFAULT (AUDIT-004). These are plain-text regexes: they matched
+ * correct solutions (a user function named `connect`/`bind`/`accept`, a
+ * comment that mentions a system path, Java `java.lang.reflect`) and rejected
+ * them as Compilation Error, while run-time path building bypasses them
+ * anyway. The enforcement boundary is the isolate sandbox (no network,
+ * per-box uid, cgroup limits). A match is returned as `advisory`; it rejects
+ * the program only when CODE_ANALYZER_ENFORCE=true.
+ *
  * @param {string} sourceCode - The source code to analyze
  * @param {number} languageId - The Judge0 language ID
- * @returns {{ rejected: boolean, reason: string|null }}
+ * @returns {{ rejected: boolean, reason: string|null, advisory: string|null }}
  */
 export function analyzeCode(sourceCode, languageId) {
+  const advisory = findDangerousPattern(sourceCode, languageId);
+  const enforce = process.env.CODE_ANALYZER_ENFORCE === 'true';
+  return {
+    rejected: Boolean(advisory) && enforce,
+    reason: advisory && enforce ? advisory : null,
+    advisory,
+  };
+}
+
+function findDangerousPattern(sourceCode, languageId) {
   // Skip analysis for multi-file programs (can't scan ZIP here)
-  if (!sourceCode || languageId === MULTI_FILE_LANGUAGE_ID) {
-    return { rejected: false, reason: null };
-  }
+  if (!sourceCode || languageId === MULTI_FILE_LANGUAGE_ID) return null;
 
   // Check sensitive file paths (universal)
   for (const pathRegex of SENSITIVE_PATHS) {
-    if (pathRegex.test(sourceCode)) {
-      return {
-        rejected: true,
-        reason: `Access to sensitive path: ${pathRegex.source}`,
-      };
-    }
+    if (pathRegex.test(sourceCode)) return `Access to sensitive path: ${pathRegex.source}`;
   }
 
   // Check language-specific patterns
   const patterns = LANGUAGE_PATTERNS[languageId];
   if (patterns) {
     for (const { pattern, reason } of patterns) {
-      if (pattern.test(sourceCode)) {
-        return { rejected: true, reason: `Forbidden operation: ${reason}` };
-      }
+      if (pattern.test(sourceCode)) return `Forbidden operation: ${reason}`;
     }
   }
-
-  return { rejected: false, reason: null };
+  return null;
 }
 
 export default { analyzeCode };

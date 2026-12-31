@@ -244,15 +244,22 @@ export async function updateSubmission(token, updates) {
  * Delete submission from cache
  */
 export async function deleteSubmission(token) {
-  if (!redis) {
-    throw new Error('Redis not initialized');
+  if (!redis || !submissionQueue) {
+    throw new Error('Queue not initialized');
   }
 
-  const exists = await redis.exists(`submission:${token}`);
-  if (!exists) return false;
-
-  await redis.del(`submission:${token}`);
-  return true;
+  // Remove the result record AND the finished BullMQ job (job id = token),
+  // which still holds the source code and the full stdin. Deleting only the
+  // record left the harness payload (every hidden testcase) in Redis until
+  // the job's own retention expired (AUDIT-008). Mirrors deleteBatch; a job
+  // that is still running is kept.
+  const removed = await redis.del(`submission:${token}`);
+  const job = await submissionQueue.getJob(token);
+  if (job) {
+    const state = await job.getState();
+    if (state === 'completed' || state === 'failed') await job.remove().catch(() => {});
+  }
+  return removed > 0 || Boolean(job);
 }
 
 /**
