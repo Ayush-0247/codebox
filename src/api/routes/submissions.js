@@ -6,7 +6,6 @@ import { tenantFromRequest } from '../../queue/tenants.js';
 import { getLanguageById, getStatusById } from '../../languages/index.js';
 import { decodeIfNeeded, encodeIfNeeded } from '../../utils/base64.js';
 import logger from '../../utils/logger.js';
-import config from '../../utils/config.js';
 
 const router = Router();
 

@@ -122,7 +122,7 @@ export function parseWait(value) {
  */
 async function getBatchWaiting(batchId, waitMs) {
   const deadline = Date.now() + waitMs;
-  while (true) {
+  for (;;) {
     const watch = watchBatch(batchId, deadline - Date.now());
     try {
       await watch.ready;

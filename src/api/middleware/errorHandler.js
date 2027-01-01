@@ -4,7 +4,7 @@ import { TenantLimitError } from '../../queue/tenants.js';
 /**
  * Global error handling middleware
  */
-export function errorHandler(err, req, res, next) {
+export function errorHandler(err, req, res, _next) { // Express needs all four arguments to treat this as an error handler
   // Per-tenant admission (round 2): expected answers, not server errors, so
   // they are not logged one line per request.
   if (err instanceof TenantLimitError) {

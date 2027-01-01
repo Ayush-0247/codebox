@@ -189,7 +189,7 @@ export async function startWorker() {
     ...jobRetentionOptions(),
   });
 
-  worker.on('completed', (job, result) => {
+  worker.on('completed', (job) => {
     logger.debug({
       event: 'worker_job_completed',
       jobId: job.id,

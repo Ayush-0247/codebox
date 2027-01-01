@@ -3,7 +3,6 @@ import fs from 'fs/promises';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { promisify } from 'util';
-import config from '../utils/config.js';
 import logger from '../utils/logger.js';
 import { getStatusById } from '../languages/index.js';
 import ResultParser from './ResultParser.js';
@@ -222,7 +221,7 @@ class FirecrackerExecutor {
       });
     } catch (error) {
       // Clean up temp file on failure
-      try { await fs.unlink(tmpZip); } catch {}
+      try { await fs.unlink(tmpZip); } catch { /* already gone */ }
       logger.error({
         event: 'additional_files_extract_failed',
         token: submission.token,
@@ -334,16 +333,10 @@ class FirecrackerExecutor {
         stdio: ['pipe', 'pipe', 'pipe'],
       });
 
-      let stdout = '';
-      let stderr = '';
-
-      fc.stdout.on('data', (data) => {
-        stdout += data.toString();
-      });
-
-      fc.stderr.on('data', (data) => {
-        stderr += data.toString();
-      });
+      // Output is read later by executeInVm; until then keep the pipes
+      // flowing so the VM process cannot block on a full buffer.
+      fc.stdout.resume();
+      fc.stderr.resume();
 
       fc.on('error', (err) => {
         reject(new Error(`Failed to start Firecracker: ${err.message}`));

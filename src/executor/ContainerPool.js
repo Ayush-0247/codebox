@@ -165,7 +165,7 @@ class ContainerPool {
   async shutdown() {
     logger.info({ event: 'pool_shutting_down' });
 
-    for (const [image, pool] of this.pools) {
+    for (const pool of this.pools.values()) {
       await Promise.all(pool.map(c => this.destroy(c)));
     }
 
