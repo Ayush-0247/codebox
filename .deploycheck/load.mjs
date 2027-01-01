@@ -8,7 +8,9 @@ const scope = (c) => `/sys/fs/cgroup/system.slice/docker-${sh('docker', 'inspect
 const dirs = { worker: '/sys/fs/cgroup/worker', boxes: '/sys/fs/cgroup/isolate', api: scope(API_C), redis: scope(REDIS_C) };
 const cpu = () => Object.fromEntries(Object.entries(dirs).map(([k, d]) => [k, usec(d)]));
 const delta = (a, b) => Object.fromEntries(Object.keys(a).map((k) => [k, Math.round((b[k] - a[k]) / 1000)]));
-const rss = () => Object.fromEntries([['worker', WORKER_C], ['api', API_C], ['redis', REDIS_C]].map(([k, c]) => [k, Math.round(sh('docker', 'top', c, '-eo', 'pid,rss').split('\n').slice(1).reduce((s, l) => s + Number(l.trim().split(/\s+/)[1] || 0), 0) / 1024)]));
+const anon = () => { try { return Math.round(Number(/^anon (\d+)/m.exec(fs.readFileSync('/sys/fs/cgroup/worker/memory.stat', 'utf8'))[1]) / 1048576); } catch { return -1; } };
+const rss = () => ({ ...rss0(), worker: anon() });
+const rss0 = () => Object.fromEntries([['worker', WORKER_C], ['api', API_C], ['redis', REDIS_C]].map(([k, c]) => [k, Math.round(sh('docker', 'top', c, '-eo', 'pid,rss').split('\n').slice(1).reduce((s, l) => s + Number(l.trim().split(/\s+/)[1] || 0), 0) / 1024)]));
 const run = async (language_id, source_code, stdin = '', extra = {}) => {
   const r = await (await fetch(`${BASE}/submissions?wait=true`, { method: 'POST', headers: H, body: JSON.stringify({ language_id, source_code, stdin, ...extra }) })).json();
   return r;
