@@ -413,13 +413,14 @@ cd /opt/codebox
 
 ## Publishing images (maintainers)
 
-`.github/workflows/publish-images.yml` builds and pushes both images to Docker
-Hub on every push to `main`, on every `v*` tag, and on manual dispatch:
+`.github/workflows/publish-images.yml` builds both images on every push to
+`main`, on every `v*` tag, and on manual dispatch. It pushes them to your Docker
+Hub account once the two secrets below are set; until then it only builds them:
 
 | Image | From |
 |-------|------|
-| `hiteshchoudhary/codebox-api` | `docker/api/Dockerfile` |
-| `hiteshchoudhary/codebox-worker` | `docker/worker/Dockerfile` |
+| `<your username>/codebox-api` | `docker/api/Dockerfile` |
+| `<your username>/codebox-worker` | `docker/worker/Dockerfile` |
 
 Tags pushed: `latest` (main), the git tag (`v1.2.3`), and the short SHA.
 
