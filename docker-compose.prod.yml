@@ -42,8 +42,11 @@ services:
       # Exactly one proxy (Caddy) in front of the API: real client IPs for
       # the unauthenticated per-IP budget (SA-H4).
       - TRUST_PROXY=1
-      # Per authenticated client (token).
-      - RATE_LIMIT_MAX_REQUESTS=${RATE_LIMIT_MAX_REQUESTS:-200}
+      # Per authenticated client (token). The Calibr8 backend is ONE client for
+      # all of its users (fairness between users is TENANT_*), and one judged
+      # submission costs several requests (create, polls, delete), so 200 a
+      # minute would stop judging for everyone at about 10 busy users.
+      - RATE_LIMIT_MAX_REQUESTS=${RATE_LIMIT_MAX_REQUESTS:-20000}
       # Per IP, for requests without a valid token; never shared with the
       # authenticated budget.
       - RATE_LIMIT_UNAUTHENTICATED_MAX=${RATE_LIMIT_UNAUTHENTICATED_MAX:-60}
@@ -54,6 +57,17 @@ services:
       - QUEUE_KEEP_FAILED_AGE=${QUEUE_KEEP_FAILED_AGE:-86400}
       - QUEUE_KEEP_FAILED_COUNT=${QUEUE_KEEP_FAILED_COUNT:-100}
       - BATCH_MAX_TESTCASES=${BATCH_MAX_TESTCASES:-200}
+      # Documented in .env.example; without these lines setting them had no effect (AUDIT-038).
+      - BATCH_MAX_DURATION_MS=${BATCH_MAX_DURATION_MS:-120000}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-}
+      # Per-user fairness (X-Codebox-Tenant): jobs at once, sandbox-time budget, priority.
+      - TENANT_MAX_ACTIVE_JOBS=${TENANT_MAX_ACTIVE_JOBS:-3}
+      - TENANT_BUDGET_MS=${TENANT_BUDGET_MS:-1800000}
+      - TENANT_WINDOW_MS=${TENANT_WINDOW_MS:-3600000}
+      - TENANT_PRIORITY_STEP_MS=${TENANT_PRIORITY_STEP_MS:-2000}
+      - TENANT_ACTIVE_TTL_MS=${TENANT_ACTIVE_TTL_MS:-600000}
+      - TENANT_UNTAGGED_MAX_ACTIVE_JOBS=${TENANT_UNTAGGED_MAX_ACTIVE_JOBS:-1000}
+      - TENANT_REDIS_TIMEOUT_MS=${TENANT_REDIS_TIMEOUT_MS:-2000}
     depends_on:
       - redis
     restart: always

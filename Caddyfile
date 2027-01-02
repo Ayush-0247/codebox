@@ -1,8 +1,8 @@
-# Site address. Set by docker-compose from DOMAIN in .env:
-#   DOMAIN unset/blank -> ":80"  -> plain HTTP on every IP, no certificate
-#   DOMAIN=example.com -> the domain -> automatic HTTPS via Let's Encrypt
-# Caddy only attempts a certificate when the address carries a hostname, so
-# the IP-only mode needs no DNS record and never touches port 443.
+# Site address. docker-compose sets it from DOMAIN in .env and refuses to
+# start when DOMAIN is empty, so in production this is always a hostname and
+# Caddy serves automatic HTTPS (Let's Encrypt). The ":80" fallback below only
+# applies when this file is used without docker-compose (local testing).
+# Plain HTTP on an IP is not supported: requests carry the API token.
 {$SITE_ADDRESS::80} {
     # Prometheus metrics - token protected
     @metrics {

@@ -11,12 +11,14 @@
 
 ## Production (docker-compose.prod.yml)
 
+Only Caddy is published (ports 80 and 443, HTTPS for `DOMAIN`). The API,
+Prometheus and Grafana have no host ports.
+
 | Service | URL | Description |
 |---------|-----|-------------|
-| **API (via Nginx)** | http://localhost:80 | Main API through reverse proxy |
-| **API (direct)** | http://localhost:3000 | Direct API access |
-| **Prometheus** | http://localhost:9090 | Prometheus dashboard |
-| **Grafana** | http://localhost:3001 | Grafana dashboards (admin/admin) |
+| **API** | https://DOMAIN | Through Caddy; every request needs the API token |
+| **Prometheus** | https://DOMAIN/metrics/ | Through Caddy, requires the `X-Metrics-Token` header (`METRICS_TOKEN`) |
+| **Grafana** | not published | Reach it through an SSH tunnel; the admin password is `GRAFANA_PASSWORD` (no default) |
 
 ---
 

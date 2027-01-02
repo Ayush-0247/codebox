@@ -1,4 +1,4 @@
-FROM node:20-slim
+FROM node:24-slim
 
 # Install Docker CLI for container management
 RUN apt-get update && apt-get install -y --no-install-recommends \

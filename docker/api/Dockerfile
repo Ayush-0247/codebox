@@ -1,4 +1,5 @@
-FROM node:20-slim
+# Node 20 reached end of life 2026-04-30; 24 is the current LTS (AUDIT-017).
+FROM node:24-slim
 
 WORKDIR /app
 

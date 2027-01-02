@@ -133,4 +133,16 @@ test('unsafe production settings are refused', () => {
   assert.equal(validateSecurityConfig({ ...prod, auth: { ...prod.auth, tokens: ['local-dev-token'] } }, {}).length, 1);
   assert.equal(validateSecurityConfig({ ...prod, server: { ...prod.server, trustProxy: true } }, {}).length, 1);
   assert.equal(validateSecurityConfig(prod, { NODE_TLS_REJECT_UNAUTHORIZED: '0' }).length, 1);
+  // AUDIT-038: a long placeholder passes the length check but not this one.
+  assert.equal(validateSecurityConfig({ ...prod, auth: { ...prod.auth, tokens: ['change-me-change-me-change-me-change-me'] } }, {}).length, 1);
+});
+
+test('a CodeBox-wide rate limit answer carries a code clients can tell apart from tenant limits', async () => {
+  const { createLimiter } = await import('../src/api/middleware/rateLimit.js');
+  const limiter = createLimiter({ windowMs: 60_000, max: 1, keyOf: () => 'k' });
+  let body;
+  const res = { set() {}, status() { return this; }, json(b) { body = b; return this; } };
+  limiter({}, res, () => {});
+  limiter({}, res, () => {});
+  assert.equal(body.code, 'RATE_LIMITED');
 });

@@ -158,6 +158,8 @@ const config = {
   },
 };
 
+const PLACEHOLDER_SECRET = /change[-_ ]?me|your[-_ ]?(secret|token)|placeholder|example|replace[-_ ]?me/i;
+
 /**
  * Startup checks of security settings. Returns error strings (never token
  * values). In production the API refuses to start when any is returned.
@@ -168,6 +170,8 @@ export function validateSecurityConfig(cfg = config, env = process.env) {
   if (production) {
     if (cfg.auth.tokens.length === 0) problems.push('AUTH_TOKEN must be set in production (an empty token disables authentication).');
     if (cfg.auth.tokens.some((t) => t.length < 32)) problems.push('Every AUTH_TOKEN must be at least 32 characters in production.');
+    // A long placeholder copied from an example file passes the length check.
+    if (cfg.auth.tokens.some((t) => PLACEHOLDER_SECRET.test(t))) problems.push('AUTH_TOKEN still holds a placeholder; generate one with openssl rand -hex 32.');
     if (cfg.server.trustProxy === true) problems.push('TRUST_PROXY=true lets any client choose its own IP; use the number of proxies (1 behind Caddy).');
     if (env.NODE_TLS_REJECT_UNAUTHORIZED === '0') problems.push('NODE_TLS_REJECT_UNAUTHORIZED=0 disables TLS verification.');
   }

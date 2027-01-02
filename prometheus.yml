@@ -21,11 +21,9 @@ scrape_configs:
       - targets: ['api:3000']
     metrics_path: '/metrics'
 
-  # CodeBox Worker metrics (if exposed)
-  - job_name: 'codebox-worker'
-    static_configs:
-      - targets: ['worker:3000']
-    metrics_path: '/metrics'
+  # The worker runs no HTTP server, so it is not scraped: its activity shows
+  # in the API metrics above (codebox_queue_size, codebox_workers_active).
+  # The job that scraped worker:3000 only ever reported the target down (AUDIT-038).
 
   # Redis metrics (requires redis_exporter)
   # - job_name: 'redis'

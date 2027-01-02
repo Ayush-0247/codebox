@@ -47,7 +47,8 @@ services:
       - BODY_LIMIT=${BODY_LIMIT:-8mb}
       # One proxy (Caddy) in front of the API.
       - TRUST_PROXY=1
-      - RATE_LIMIT_MAX_REQUESTS=${RATE_LIMIT_MAX_REQUESTS:-200}
+      # Per token: the backend is one client for all its users (see docker-compose.prod.yml).
+      - RATE_LIMIT_MAX_REQUESTS=${RATE_LIMIT_MAX_REQUESTS:-20000}
       - RATE_LIMIT_UNAUTHENTICATED_MAX=${RATE_LIMIT_UNAUTHENTICATED_MAX:-60}
       # Same result TTL as the worker (the API writes submission:/batch: keys too).
       - RESULT_CACHE_TTL=${RESULT_CACHE_TTL:-1800}
@@ -55,6 +56,18 @@ services:
       - QUEUE_KEEP_COMPLETED_COUNT=${QUEUE_KEEP_COMPLETED_COUNT:-100}
       - QUEUE_KEEP_FAILED_AGE=${QUEUE_KEEP_FAILED_AGE:-86400}
       - QUEUE_KEEP_FAILED_COUNT=${QUEUE_KEEP_FAILED_COUNT:-100}
+      - BATCH_MAX_TESTCASES=${BATCH_MAX_TESTCASES:-200}
+      # Documented in .env.example; without these lines setting them had no effect (AUDIT-038).
+      - BATCH_MAX_DURATION_MS=${BATCH_MAX_DURATION_MS:-120000}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-}
+      # Per-user fairness (X-Codebox-Tenant): jobs at once, sandbox-time budget, priority.
+      - TENANT_MAX_ACTIVE_JOBS=${TENANT_MAX_ACTIVE_JOBS:-3}
+      - TENANT_BUDGET_MS=${TENANT_BUDGET_MS:-1800000}
+      - TENANT_WINDOW_MS=${TENANT_WINDOW_MS:-3600000}
+      - TENANT_PRIORITY_STEP_MS=${TENANT_PRIORITY_STEP_MS:-2000}
+      - TENANT_ACTIVE_TTL_MS=${TENANT_ACTIVE_TTL_MS:-600000}
+      - TENANT_UNTAGGED_MAX_ACTIVE_JOBS=${TENANT_UNTAGGED_MAX_ACTIVE_JOBS:-1000}
+      - TENANT_REDIS_TIMEOUT_MS=${TENANT_REDIS_TIMEOUT_MS:-2000}
     depends_on:
       - redis
     restart: always
@@ -85,6 +98,12 @@ services:
       - QUEUE_KEEP_COMPLETED_COUNT=${QUEUE_KEEP_COMPLETED_COUNT:-100}
       - QUEUE_KEEP_FAILED_AGE=${QUEUE_KEEP_FAILED_AGE:-86400}
       - QUEUE_KEEP_FAILED_COUNT=${QUEUE_KEEP_FAILED_COUNT:-100}
+      # Same as docker-compose.prod.yml (AUDIT-038).
+      - BUILD_CACHE_ENABLED=${BUILD_CACHE_ENABLED:-true}
+      - BUILD_CACHE_MAX_MB=${BUILD_CACHE_MAX_MB:-512}
+      - BATCH_PARALLELISM=${BATCH_PARALLELISM:-2}
+      - MAX_OUTPUT_CHARS=${MAX_OUTPUT_CHARS:-65536}
+      - BATCH_MAX_DURATION_MS=${BATCH_MAX_DURATION_MS:-120000}
     depends_on:
       - redis
     restart: always

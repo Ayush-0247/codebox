@@ -43,6 +43,9 @@ export function createLimiter({ windowMs, max, keyOf }) {
     if (client.count > max) {
       return res.status(429).json({
         error: 'Too Many Requests',
+        // Lets a client tell this whole-client budget apart from the
+        // per-tenant answers (TENANT_BUSY, TENANT_BUDGET_EXHAUSTED).
+        code: 'RATE_LIMITED',
         message: 'Rate limit exceeded. Please try again later.',
         retryAfter: Math.ceil((client.windowStart + windowMs - now) / 1000),
       });
